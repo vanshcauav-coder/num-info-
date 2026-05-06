@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>VENOMX | Number Hacker Tool</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:#000;font-family:'Courier New',monospace;min-height:100vh;display:flex;justify-content:center;align-items:center;position:relative;overflow:hidden;}
+        
+        body::before{content:"";position:fixed;top:0;left:0;width:100%;height:100%;background:url('https://images.pexels.com/photos/5380664/pexels-photo-5380664.jpeg');background-size:cover;filter:brightness(0.1);z-index:0;}
+        
+        #matrix{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;opacity:0.25;pointer-events:none;}
+        
+        .processing-overlay{
+            position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:1000;
+            display:none;justify-content:center;align-items:center;flex-direction:column;
+            backdrop-filter:blur(10px);
+        }
+        .processing-overlay.active{display:flex;}
+        .processing-title{font-size:24px;color:#00ff41;text-shadow:0 0 20px #00ff41;margin-bottom:25px;}
+        .progress-bar-container{width:80%;max-width:400px;height:25px;background:#0a0a0a;border-radius:12px;overflow:hidden;border:1px solid #00ff41;}
+        .progress-fill{width:0%;height:100%;background:linear-gradient(90deg,#00ff41,#00aa33);transition:width 0.1s;}
+        .progress-text{font-size:18px;color:#00ff41;margin-top:10px;}
+        .processing-terminal{width:80%;max-width:450px;background:#0a0a0a;border:1px solid #00ff41;border-radius:10px;padding:15px;margin-top:20px;max-height:200px;overflow-y:auto;}
+        .terminal-line{margin:3px 0;color:#00ff41;font-size:12px;}
+        
+        .container{position:relative;z-index:2;background:rgba(0,0,0,0.85);backdrop-filter:blur(10px);border:1px solid #00ff41;border-radius:20px;padding:30px;width:90%;max-width:600px;box-shadow:0 0 40px rgba(0,255,65,0.3);}
+        
+        .venom-logo{text-align:center;margin-bottom:15px;}
+        .venom-logo h1{font-size:36px;color:#00ff41;text-shadow:0 0 10px #00ff41;}
+        .venom-logo p{color:#00ff41;font-size:14px;}
+        .glitch{font-size:22px;text-align:center;color:#00ff41;margin-bottom:5px;}
+        .sub{text-align:center;color:#00ff41;font-size:12px;margin-bottom:25px;border-bottom:1px dashed #00ff41;display:inline-block;}
+        
+        .input-group{margin-bottom:20px;}
+        label{display:block;color:#00ff41;margin-bottom:8px;}
+        input{width:100%;padding:12px;background:#0a0a0a;border:1px solid #00ff41;border-radius:8px;color:#00ff41;font-size:16px;font-family:monospace;outline:none;}
+        input:focus{box-shadow:0 0 15px #00ff41;}
+        
+        button{width:100%;padding:14px;background:linear-gradient(90deg,#003300,#006600);border:1px solid #00ff41;border-radius:8px;color:#00ff41;font-size:18px;font-weight:bold;font-family:monospace;cursor:pointer;}
+        button:hover{background:#006600;box-shadow:0 0 20px #00ff41;}
+        
+        .contact-btn{width:100%;padding:12px;margin-top:15px;background:linear-gradient(90deg,#4a0080,#8000ff);border:1px solid #9b59b6;border-radius:8px;color:#fff;font-size:16px;cursor:pointer;}
+        .contact-btn:hover{background:#8000ff;box-shadow:0 0 20px #9b59b6;}
+        
+        .result{margin-top:20px;padding:15px;background:#0a0a0a;border:1px solid #00ff41;border-radius:10px;display:none;max-height:400px;overflow-y:auto;}
+        .result pre{color:#00ff41;font-family:monospace;font-size:11px;white-space:pre-wrap;}
+        .error{border-color:#ff3333;}
+        .error pre{color:#ff3333;}
+        .footer{text-align:center;color:#006622;font-size:11px;margin-top:20px;}
+    </style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="processing-overlay" id="processingOverlay">
+    <div class="processing-title">⚡ HACKING DATABASE ⚡</div>
+    <div class="progress-bar-container"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressPercent">0%</div>
+    <div class="processing-terminal" id="terminalWindow">
+        <div class="terminal-line">[+] Initializing...</div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="venom-logo"><h1>⚡ VENOMX ⚡</h1><p>@venomx_here</p></div>
+    <div class="glitch">>_ NUMBER INFO HACK v3.0</div>
+    <div style="text-align:center;"><div class="sub">[ ROOT ACCESS GRANTED ]</div></div>
+    
+    <div class="input-group"><label>📱 ENTER MOBILE NUMBER :</label><input type="tel" id="mobile" placeholder="Enter 10-digit number" autocomplete="off"></div>
+    <button id="searchBtn">🔍 SEARCH DATABASE</button>
+    <button class="contact-btn" id="contactBtn">📞 CONTACT DEVELOPER</button>
+    
+    <div class="result" id="result"><pre id="output"></pre></div>
+    <div class="footer">⚡ DEVELOPER: @venomx_here | ULTIMATE HACKER TOOL</div>
+</div>
+
+<script>
+    // Matrix rain
+    const canvas=document.getElementById('matrix');
+    const ctx=canvas.getContext('2d');
+    canvas.width=window.innerWidth;
+    canvas.height=window.innerHeight;
+    const chars="01ABCDEFGHIJKLMNOPQRSTUVWXYZ$#@%&*!";
+    const charArray=chars.split("");
+    const fontSize=14;
+    const columns=canvas.width/fontSize;
+    const drops=[];
+    for(let i=0;i<columns;i++) drops[i]=1;
+    function drawMatrix(){
+        ctx.fillStyle="rgba(0,0,0,0.05)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle="#00ff41";
+        ctx.font=fontSize+"px monospace";
+        for(let i=0;i<drops.length;i++){
+            const text=charArray[Math.floor(Math.random()*charArray.length)];
+            ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+            if(drops[i]*fontSize>canvas.height && Math.random()>0.975) drops[i]=0;
+            drops[i]++;
+        }
+    }
+    setInterval(drawMatrix,50);
+    window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+
+    // Contact button
+    document.getElementById('contactBtn').addEventListener('click',()=>{
+        window.open('https://t.me/venomx_here','_blank');
+    });
+
+    // Processing animation
+    async function showProcessing(){
+        return new Promise((resolve)=>{
+            const overlay=document.getElementById('processingOverlay');
+            const progressFill=document.getElementById('progressFill');
+            const progressPercent=document.getElementById('progressPercent');
+            const terminalWindow=document.getElementById('terminalWindow');
+            
+            overlay.classList.add('active');
+            let percent=0;
+            const msgs=["[+] Bypassing firewall...","[+] Cracking encryption...","[+] Injecting payload...","[+] Extracting data...","[+] Fetching records...","[+] Finalizing..."];
+            let idx=0;
+            
+            terminalWindow.innerHTML='<div class="terminal-line">[+] Initializing connection...</div>';
+            
+            const interval=setInterval(()=>{
+                percent+=2;
+                if(percent>100) percent=100;
+                progressFill.style.width=percent+'%';
+                progressPercent.textContent=percent+'%';
+                
+                if(percent%15===0 && idx<msgs.length){
+                    const line=document.createElement('div');
+                    line.className='terminal-line';
+                    line.textContent=msgs[idx];
+                    terminalWindow.appendChild(line);
+                    terminalWindow.scrollTop=terminalWindow.scrollHeight;
+                    idx++;
+                }
+                
+                if(percent===100){
+                    clearInterval(interval);
+                    setTimeout(()=>{
+                        overlay.classList.remove('active');
+                        resolve();
+                    },500);
+                }
+            },40);
+        });
+    }
+
+    // Search function
+    async function searchNumber(){
+        let mobile=document.getElementById('mobile').value.trim();
+        const resultDiv=document.getElementById('result');
+        const output=document.getElementById('output');
+        
+        if(!mobile){
+            output.innerHTML="[!] ERROR: Please enter a mobile number";
+            resultDiv.classList.add('error');
+            resultDiv.style.display='block';
+            return;
+        }
+        
+        mobile=mobile.replace(/[^0-9]/g,'');
+        if(mobile.length===10) mobile="91"+mobile;
+        
+        if(mobile.length!==12){
+            output.innerHTML="[!] ERROR: Invalid number!\n[!] Use 10-digit number only";
+            resultDiv.classList.add('error');
+            resultDiv.style.display='block';
+            return;
+        }
+        
+        resultDiv.style.display='none';
+        await showProcessing();
+        
+        const apiUrl = `https://api.vectorxo.online/lookup?key=vectorxo&mobile=${mobile}`;
+        
+        try{
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+            const response = await fetch(apiUrl, { signal: controller.signal });
+            clearTimeout(timeoutId);
+            
+            if(!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            
+            if(data && data.length>0){
+                let text="╔════════════════════════════════════════════╗\n";
+                text+="║         [+] DATA EXTRACTED SUCCESSFULLY    ║\n";
+                text+="╚════════════════════════════════════════════╝\n\n";
+                
+                for(let i=0;i<data.length;i++){
+                    const e=data[i];
+                    text+=`[📌 ENTRY ${i+1}]\n`;
+                    text+=`├─ 📱 Mobile : ${e.mobile||'N/A'}\n`;
+                    text+=`├─ 👤 Name   : ${e.name||'N/A'}\n`;
+                    text+=`├─ 👨 Father : ${e.fname||'N/A'}\n`;
+                    text+=`├─ 📍 Address: ${(e.address||'N/A').substring(0,80)}\n`;
+                    text+=`├─ 🔄 Alt No : ${e.alt||'N/A'}\n`;
+                    text+=`├─ 🌐 Circle : ${e.circle||'N/A'}\n`;
+                    text+=`├─ 📧 Email  : ${e.email||'N/A'}\n`;
+                    text+=`└─ 🆔 Aadhaar: ${e.id||'N/A'}\n`;
+                    text+=`\n${'─'.repeat(50)}\n\n`;
+                }
+                
+                // Alternate numbers
+                const alts=[];
+                for(const e of data) if(e.alt && e.alt!=='N/A') alts.push(e.alt);
+                
+                if(alts.length>0){
+                    text+="╔════════════════════════════════════════════╗\n";
+                    text+="║         [+] ALTERNATE NUMBERS FETCHED     ║\n";
+                    text+="╚════════════════════════════════════════════╝\n\n";
+                    for(const alt of alts.slice(0,2)){
+                        try{
+                            const altRes=await fetch(`https://api.vectorxo.online/lookup?key=vectorxo&mobile=${alt}`);
+                            const altData=await altRes.json();
+                            if(altData && altData.length){
+                                for(const ae of altData){
+                                    text+=`[🔄 ALTERNATE: ${alt}]\n`;
+                                    text+=`├─ 👤 Name   : ${ae.name||'N/A'}\n`;
+                                    text+=`├─ 👨 Father : ${ae.fname||'N/A'}\n`;
+                                    text+=`├─ 📍 Address: ${(ae.address||'N/A').substring(0,60)}\n`;
+                                    text+=`└─ 🆔 Aadhaar: ${ae.id||'N/A'}\n`;
+                                    text+=`\n${'─'.repeat(50)}\n\n`;
+                                }
+                            }
+                        }catch(e){}
+                    }
+                }
+                
+                text+="\n╔════════════════════════════════════════════╗\n";
+                text+="║           [+] HACK COMPLETE                 ║\n";
+                text+="╚════════════════════════════════════════════╝\n";
+                text+="\n⚡ DEVELOPER: @venomx_here";
+                
+                output.innerHTML=text;
+                resultDiv.classList.remove('error');
+                resultDiv.style.display='block';
+            } else {
+                output.innerHTML="[!] NO DATA FOUND!\n[!] This number is not registered in Aadhaar database.\n\n📞 Contact @venomx_here for more info";
+                resultDiv.classList.add('error');
+                resultDiv.style.display='block';
+            }
+        } catch(err){
+            let errMsg="[!] CONNECTION ERROR!\n[!] API server might be busy.\n\n";
+            if(err.name==='AbortError') errMsg="[!] TIMEOUT!\n[!] Server taking too long.\n\n";
+            errMsg+="📞 Contact @venomx_here for support\n\n[!] Try with Aadhaar registered number";
+            output.innerHTML=errMsg;
+            resultDiv.classList.add('error');
+            resultDiv.style.display='block';
+        }
+    }
+    
+    document.getElementById('searchBtn').addEventListener('click',searchNumber);
+    document.getElementById('mobile').addEventListener('keypress',(e)=>{if(e.key==='Enter') searchNumber();});
+</script>
+</body>
+</html>
